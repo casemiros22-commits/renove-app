@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Renove Cadeiras</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<style>
+*{font-family:'Lexend',sans-serif;-webkit-tap-highlight-color:transparent;box-sizing:border-box;}
+body{background:#faf8ff;color:#191b23;min-height:100dvh;overflow:hidden;}
+
+.screen{display:none;position:fixed;inset:0;background:#faf8ff;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+.scroll-area{overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+
+.mi{font-family:'Material Symbols Outlined';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;direction:ltr;-webkit-font-feature-settings:'liga';font-feature-settings:'liga';-webkit-font-smoothing:antialiased;}
+.mi.fill{font-variation-settings:'FILL' 1;}
+
+/* Card: padding reduzido para caber próximo serviço na tela */
+.card{background:white;border-radius:20px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,0.07);border:1px solid rgba(195,198,215,0.35);}
+.card.cancelled{background:#f8f8f8;opacity:.75;filter:grayscale(1);}
+
+/* Tags de status — inline, compactas */
+.status-tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;}
+.tag-recebido{background:#dcfce7;color:#15803d;}
+.tag-pago{background:#fee2e2;color:#b91c1c;}
+.tag-previsto{background:#fef9c3;color:#854d0e;}
+.tag-areceber{background:#dbeafe;color:#1d4ed8;}
+.tag-apagar{background:#fee2e2;color:#b91c1c;}
+.tag-cancelado{background:#e1e2ed;color:#434655;}
+
+/* Info pills */
+.pill{background:#e7e7f3;color:#434655;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;}
+
+/* Summary bar */
+.summary-bar{background:white;border-radius:16px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 1px 3px rgba(0,0,0,.05);border:1px solid rgba(195,198,215,.3);margin-bottom:12px;}
+
+/* Info row inside card (delivery/frete chips) */
+.info-chip{background:#f3f3fe;border:1px solid rgba(195,198,215,.3);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;color:#434655;}
+
+/* ── Action Buttons ── */
+.btn-primary{background:#2463eb;color:white;font-weight:800;font-size:18px;border-radius:1rem;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s;}
+.btn-primary:active{transform:scale(.97);}
+
+/* WhatsApp: #25D366 green */
+.btn-whatsapp{background:#25D366;color:white;font-weight:800;font-size:17px;border-radius:1rem;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .15s;}
+.btn-whatsapp:active{transform:scale(.97);background:#1fba57;}
+
+/* Waze: #33CCFF blue */
+.btn-waze{background:#33CCFF;color:white;font-weight:800;font-size:17px;border-radius:1rem;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .15s;}
+.btn-waze:active{transform:scale(.97);background:#1ab8eb;}
+
+.btn-danger{border:2px solid rgba(186,26,26,.25);color:#ba1a1a;font-weight:700;font-size:16px;border-radius:1rem;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn-undo{background:#475569;color:white;font-weight:800;font-size:15px;border-radius:1rem;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;}
+
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;align-items:center;height:80px;padding:0 32px;background:white;border-top:1px solid #e7e7f3;box-shadow:0 -4px 10px rgba(0,0,0,0.05);border-radius:32px 32px 0 0;z-index:50;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 24px;border-radius:999px;cursor:pointer;font-size:13px;font-weight:600;color:#9ca3af;transition:all .15s;}
+.nav-item.active{background:#eff6ff;color:#2463eb;}
+.fab{position:fixed;bottom:96px;right:24px;width:64px;height:64px;background:#2463eb;color:white;border-radius:999px;border:none;box-shadow:0 4px 16px rgba(36,99,235,.35);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:40;transition:transform .15s;}
+.fab:active{transform:scale(.93);}
+
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:none;align-items:flex-end;}
+.modal-back.open{display:flex;}
+.modal-sheet{background:white;border-radius:32px 32px 0 0;width:100%;padding:24px;max-height:92vh;overflow-y:auto;animation:slideUp .3s ease;}
+@keyframes slideUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
+
+.dialog-back{position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:24px;}
+.dialog-back.open{display:flex;}
+.dialog-box{background:white;border-radius:3rem;width:100%;max-width:360px;padding:40px 32px;display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;box-shadow:0 25px 60px rgba(0,0,0,.3);}
+
+.cal-back{position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(3px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px;}
+.cal-back.open{display:flex;}
+.cal-box{background:white;border-radius:2.5rem;width:100%;max-width:380px;box-shadow:0 25px 60px rgba(0,0,0,.3);}
+
+.time-back{position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);z-index:100;display:none;align-items:flex-end;}
+.time-back.open{display:flex;}
+.time-sheet{background:white;border-radius:2.5rem 2.5rem 0 0;width:100%;padding:0 20px 28px;max-height:78vh;overflow:hidden;display:flex;flex-direction:column;animation:slideUp .3s ease;}
+
+.numpad-back{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100;display:none;align-items:flex-end;}
+.numpad-back.open{display:flex;}
+.numpad-sheet{background:white;border-radius:32px 32px 0 0;width:100%;animation:slideUp .25s ease;}
+.ios-key{background:white;box-shadow:0 1px 0 rgba(0,0,0,.28);border-radius:6px;height:52px;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;user-select:none;}
+.ios-key:active{background:#A9ABB1;}
+
+.form-label{font-size:18px;font-weight:700;color:#191b23;margin-bottom:8px;display:block;}
+.form-input{width:100%;border:2px solid #CBD5E1;border-radius:1.25rem;height:72px;padding:0 24px;font-size:18px;font-weight:500;color:#191b23;background:white;outline:none;font-family:'Lexend',sans-serif;transition:border-color .15s;-webkit-appearance:none;}
+.form-input:focus{border-color:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.1);}
+
+.type-toggle{display:flex;background:#e2e8f0;padding:6px;border-radius:999px;}
+.type-btn{flex:1;height:52px;border-radius:999px;border:none;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s;background:transparent;color:#64748b;}
+.type-btn.active{background:white;color:#2463eb;border:2px solid #2463eb;box-shadow:0 1px 4px rgba(0,0,0,.1);}
+
+.date-btn{height:72px;flex:1;border-radius:1.25rem;border:2px solid #CBD5E1;background:white;color:#374151;font-weight:700;font-size:15px;cursor:pointer;transition:all .15s;}
+.date-btn.active{background:#2463eb;color:white;border-color:#2463eb;box-shadow:0 4px 12px rgba(36,99,235,.25);}
+
+.pay-row{width:100%;height:96px;border-radius:1.5rem;border:2px solid #CBD5E1;background:white;display:flex;align-items:center;padding:0 20px;gap:20px;cursor:pointer;transition:all .15s;font-size:20px;font-weight:700;color:#191b23;}
+.pay-row.active{border-color:#2463eb;border-width:3px;background:#f0f5ff;}
+.pay-icon{width:60px;height:60px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+.del-btn{height:72px;flex:1;border-radius:999px;border:2px solid #CBD5E1;background:white;font-weight:700;font-size:17px;cursor:pointer;transition:all .15s;color:#374151;}
+.del-btn.active{background:#eff4ff;border-color:#2463eb;border-width:3px;color:#2463eb;}
+
+.hora-btn{width:100%;height:72px;border-radius:1.25rem;border:2px solid #2563eb;background:#eff6ff;color:#191b23;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;cursor:pointer;}
+
+.cal-day{height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:600;font-size:17px;cursor:pointer;transition:all .12s;}
+.cal-day:active{background:#f1f5f9;}
+.cal-day.today{font-weight:800;color:#2463eb;}
+.cal-day.selected{background:#2463eb;color:white;border-radius:999px;font-weight:800;}
+.cal-day.other-month{color:#cbd5e1;pointer-events:none;}
+
+.time-slot{height:64px;border-radius:16px;border:2px solid #CBD5E1;background:white;font-weight:700;font-size:18px;color:#374151;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .12s;}
+.time-slot.active{border-color:#2463eb;border-width:3px;background:#eff4ff;color:#2463eb;font-size:20px;}
+
+/* Section separator in cards */
+.sect-line{border-top:1px solid #f3f3fe;padding-top:14px;margin-top:14px;}
+
+/* Top banner */
+.top-banner{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:200;width:90%;max-width:460px;border-radius:1rem;padding:14px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .35s;}
+.top-banner.show{opacity:1;pointer-events:auto;}
+.top-banner.green{background:#16a34a;color:white;border:1px solid #15803d;}
+.top-banner.red{background:#dc2626;color:white;border:1px solid #b91c1c;}
+
+/* Scroll cue bounce */
+@keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(5px);}}
+/* WA overlay spinner */
+@keyframes spin{to{transform:rotate(360deg);}}
+/* ── Timeline Dinheiro ── */
+.tl-item{position:relative;padding-bottom:28px;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-item::before{content:'';position:absolute;left:23px;top:52px;bottom:0;width:2px;background:#e1e2ed;}
+.tl-item:last-child::before{display:none;}
+.tl-dot{position:relative;z-index:1;width:48px;height:48px;border-radius:999px;background:white;border:2px solid #e2e8f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.tl-dot.today{border-color:#2463eb;border-width:2.5px;}
+.tl-card{background:white;border-radius:1.25rem;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.07);border:1px solid #f0f0f8;flex:1;}
+
+/* Status indicator dots for "happened or not" */
+.status-dot{width:10px;height:10px;border-radius:999px;display:inline-block;margin-right:6px;flex-shrink:0;}
+
+/* ── PIN Screen ── */
+.pin-dot{width:18px;height:18px;border-radius:999px;border:2.5px solid #2463eb;background:transparent;transition:background .15s;}
+.pin-dot.filled{background:#2463eb;}
+.pin-key{width:72px;height:72px;border-radius:999px;border:none;background:white;font-size:26px;font-weight:700;color:#191b23;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.09);transition:all .12s;user-select:none;}
+.pin-key:active{transform:scale(.92);background:#eff6ff;}
+.pin-key.del{background:#fee2e2;color:#b91c1c;}
+.pin-key.del:active{background:#fecaca;}
+
+/* ── Sync badge ── */
+.sync-badge{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#1e293b;color:white;padding:8px 18px;border-radius:999px;font-size:12px;font-weight:700;z-index:150;display:flex;align-items:center;gap:6px;opacity:0;transition:opacity .3s;pointer-events:none;}
+.sync-badge.show{opacity:1;}
+</style>
+</head>
+<body>
+
+<div class="sync-badge" id="sync-badge">
+  <span class="mi" style="font-size:14px;animation:spin .8s linear infinite;">sync</span>
+  <span id="sync-text">Sincronizando…</span>
+</div>
+
+<div id="screen-pin" style="position:fixed;inset:0;background:#faf8ff;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;">
+  <div style="text-align:center;margin-bottom:40px;">
+    <span class="mi fill" style="font-size:56px;color:#2463eb;display:block;margin-bottom:8px;">chair</span>
+    <h1 style="font-size:26px;font-weight:900;color:#191b23;margin-bottom:4px;">Renove Cadeiras</h1>
+    <p style="font-size:15px;color:#737686;font-weight:500;" id="pin-subtitle">Digite seu PIN para entrar</p>
+  </div>
+
+  <div style="display:flex;gap:16px;margin-bottom:48px;" id="pin-dots">
+    <div class="pin-dot" id="pd0"></div>
+    <div class="pin-dot" id="pd1"></div>
+    <div class="pin-dot" id="pd2"></div>
+    <div class="pin-dot" id="pd3"></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(3,72px);gap:16px;">
+    <div class="pin-key" onclick="pinKey('1')">1</div>
+    <div class="pin-key" onclick="pinKey('2')">2</div>
+    <div class="pin-key" onclick="pinKey('3')">3</div>
+    <div class="pin-key" onclick="pinKey('4')">4</div>
+    <div class="pin-key" onclick="pinKey('5')">5</div>
+    <div class="pin-key" onclick="pinKey('6')">6</div>
+    <div class="pin-key" onclick="pinKey('7')">7</div>
+    <div class="pin-key" onclick="pinKey('8')">8</div>
+    <div class="pin-key" onclick="pinKey('9')">9</div>
+    <div></div>
+    <div class="pin-key" onclick="pinKey('0')">0</div>
+    <div class="pin-key del" onclick="pinKey('⌫')"><span class="mi" style="font-size:22px;">backspace</span></div>
+  </div>
+
+  <p id="pin-erro" style="margin-top:24px;font-size:14px;font-weight:700;color:#ba1a1a;min-height:20px;text-align:center;"></p>
+</div>
+
+
+<div id="wa-overlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);backdrop-filter:blur(4px);z-index:300;align-items:center;justify-content:center;">
+  <div style="background:white;border-radius:2rem;padding:36px 32px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;max-width:280px;width:90%;box-shadow:0 20px 50px rgba(0,0,0,.3);">
+    <div style="position:relative;width:72px;height:72px;">
+      <div style="position:absolute;inset:0;border-radius:999px;border:4px solid #e7e7f3;border-top-color:#25D366;animation:spin .9s linear infinite;"></div>
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="36" height="36">
+          <path fill="#fff" d="M24 4C13 4 4 13 4 24c0 3.6 1 7 2.7 9.9L4 44l10.4-2.7C17.2 43 20.5 44 24 44c11 0 20-9 20-20S35 4 24 4z"/>
+          <path fill="#25D366" d="M24 6.8c-9.5 0-17.2 7.7-17.2 17.2 0 3.3.9 6.4 2.6 9.1l.4.6-1.6 5.9 6-1.6.6.3C17.6 39.8 20.7 40.8 24 40.8c9.5 0 17.2-7.7 17.2-17.2S33.5 6.8 24 6.8z"/>
+          <path fill="#fff" d="M18.1 14.6c-.4-1-.8-1-1.2-1-.3 0-.6 0-.9.1-.3.1-.8.3-1.3.8-.4.5-1.6 1.6-1.6 3.9s1.7 4.5 1.9 4.8c.2.3 3.2 5.2 8 7 1.1.4 2 .7 2.6.8.7.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.4-.3-.8-.5-.4-.2-2.3-1.1-2.6-1.3-.3-.1-.5-.2-.8.2-.2.4-.9 1.1-1.1 1.3-.2.2-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8.2-.2.4-.5.6-.7.2-.2.2-.4.4-.6.1-.2.1-.4 0-.6-.1-.2-.8-2-.1-.3z"/>
+        </svg>
+      </div>
+    </div>
+    <div>
+      <p style="font-size:18px;font-weight:800;color:#191b23;">Abrindo WhatsApp…</p>
+      <p style="font-size:14px;color:#737686;margin-top:4px;">Redirecionando para a conversa</p>
+    </div>
+  </div>
+</div>
+<div class="top-banner" id="top-banner">
+  <span class="mi fill" id="top-banner-icon" style="font-size:24px;flex-shrink:0;"></span>
+  <span id="top-banner-text"></span>
+</div>
+
+<div class="screen active" id="screen-agenda">
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:56px;background:white;border-bottom:1px solid #f1f5f9;flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span class="mi fill" style="color:#2463eb;font-size:22px;">calendar_today</span>
+      <span style="font-size:18px;font-weight:800;color:#2463eb;">Agenda</span>
+    </div>
+  </header>
+  <div class="scroll-area" style="padding:0 16px 100px;">
+    <div style="margin:12px 0 6px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;">
+        <button onclick="changeDay(-1)" style="width:52px;height:52px;background:white;border:1px solid #e7e7f3;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <span class="mi" style="font-size:24px;color:#2463eb;">chevron_left</span>
+        </button>
+        <h1 style="font-size:21px;font-weight:800;text-align:center;flex:1;" id="agenda-title"></h1>
+        <button onclick="changeDay(1)" style="width:52px;height:52px;background:white;border:1px solid #e7e7f3;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;">
+          <span class="mi" style="font-size:24px;color:#2463eb;">chevron_right</span>
+        </button>
+      </div>
+      <p style="text-align:center;font-size:13px;font-weight:600;color:#2463eb;margin-bottom:10px;" id="agenda-summary"></p>
+    </div>
+    <div id="agenda-day-summary" style="display:none;" class="summary-bar">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="mi" style="font-size:18px;color:#24ad5a;">trending_up</span>
+        <span style="font-size:13px;font-weight:700;color:#191b23;">Entradas: <span id="summary-entradas" style="color:#15803d;"></span></span>
+      </div>
+      <div style="width:1px;height:20px;background:#e7e7f3;"></div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span class="mi" style="font-size:18px;color:#ba1a1a;">trending_down</span>
+        <span style="font-size:13px;font-weight:700;color:#191b23;">Saídas: <span id="summary-saidas" style="color:#b91c1c;"></span></span>
+      </div>
+    </div>
+    <div id="agenda-list" style="display:flex;flex-direction:column;gap:12px;"></div>
+    <div id="agenda-empty" style="display:none;flex-direction:column;align-items:center;padding:60px 20px;text-align:center;">
+      <span class="mi fill" style="font-size:80px;color:#c3c6d7;margin-bottom:16px;">chair</span>
+      <h3 style="font-size:22px;font-weight:700;margin-bottom:8px;">Nenhum serviço aqui.</h3>
+      <p style="font-size:17px;color:#434655;line-height:1.5;">Toque no <strong style="color:#2463eb;">+</strong> para adicionar.</p>
+    </div>
+    <div id="scroll-cue" style="display:none;justify-content:center;padding:8px 0;opacity:.25;">
+      <span class="mi" style="font-size:24px;">keyboard_double_arrow_down</span>
+    </div>
+  </div>
+  <button class="fab" onclick="openForm()"><span class="mi" style="font-size:36px;">add</span></button>
+<nav class="bottom-nav">
+    <div class="nav-item active" onclick="goTo('agenda')"><span class="mi fill">event_note</span><span>Agenda</span></div>
+    <div class="nav-item" onclick="goTo('dinheiro')"><span class="mi">payments</span><span>Financeiro</span></div>
+  </nav>
+</div>
+
+<div class="screen" id="screen-dinheiro">
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:56px;background:white;border-bottom:1px solid #f1f5f9;flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="mi fill" style="color:#2463eb;font-size:22px;">account_balance_wallet</span>
+      <span style="font-size:18px;font-weight:800;color:#191b23;">Financeiro</span>
+    </div>
+  </header>
+
+  <div class="scroll-area" style="padding:20px 16px 100px;">
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding:0 4px;">
+      <button onclick="moneyPrevMonth()" style="width:52px;height:52px;background:white;border:1px solid #e7e7f3;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <span class="mi" style="font-size:24px;color:#2463eb;">chevron_left</span>
+      </button>
+      <div style="text-align:center;">
+        <div style="font-size:22px;font-weight:900;color:#191b23;" id="money-month-name"></div>
+        <div style="font-size:12px;color:#737686;font-weight:500;" id="money-year-name"></div>
+      </div>
+      <button onclick="moneyNextMonth()" style="width:52px;height:52px;background:white;border:1px solid #e7e7f3;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.08);cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <span class="mi" style="font-size:24px;color:#2463eb;">chevron_right</span>
+      </button>
+    </div>
+
+    <div style="background:#2463eb;border-radius:1.5rem;padding:24px;margin-bottom:24px;box-shadow:0 8px 24px rgba(36,99,235,.3);">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+        <span style="font-size:13px;font-weight:700;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.05em;">Saldo Atual</span>
+        <span class="mi" style="font-size:24px;color:rgba(255,255,255,.6);">trending_up</span>
+      </div>
+      <div style="font-size:42px;font-weight:900;color:white;letter-spacing:-.02em;margin-bottom:18px;" id="money-saldo">R$ 0</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div style="background:#E8F5E9;border-radius:1rem;padding:10px 14px;display:flex;align-items:center;gap:7px;">
+          <span class="mi" style="font-size:16px;font-weight:900;color:#2E7D32;">arrow_upward</span>
+          <span style="font-size:13px;font-weight:900;color:#2E7D32;" id="money-rec-val">R$ 0</span>
+        </div>
+        <div style="background:#FFEBEE;border-radius:1rem;padding:10px 14px;display:flex;align-items:center;gap:7px;">
+          <span class="mi" style="font-size:16px;font-weight:900;color:#C62828;">arrow_downward</span>
+          <span style="font-size:13px;font-weight:900;color:#C62828;" id="money-pag-val">R$ 0</span>
+        </div>
+      </div>
+      <div id="money-forecast" style="display:none;background:rgba(255,255,255,.12);border-radius:1rem;padding:12px 14px;border:1px solid rgba(255,255,255,.2);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12px;font-weight:700;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:5px;">
+            <span class="mi" style="font-size:14px;">schedule</span> Saldo previsto
+          </span>
+          <span style="font-size:15px;font-weight:900;color:white;" id="money-forecast-val">R$ 0</span>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,.65);" id="money-forecast-rec"></span>
+          <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,.65);" id="money-forecast-pag"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="money-timeline" style="position:relative;"></div>
+
+    <div id="money-empty" style="text-align:center;padding:48px 20px;color:#737686;font-size:17px;display:none;">
+      <span class="mi" style="font-size:56px;display:block;margin-bottom:12px;color:#c3c6d7;">receipt_long</span>
+      <p style="font-weight:700;font-size:17px;color:#434655;">Nenhuma movimentação ainda.</p>
+      <p style="font-size:14px;margin-top:4px;">Adicione um serviço na Agenda.</p>
+    </div>
+
+  </div>
+
+<nav class="bottom-nav">
+    <div class="nav-item" onclick="goTo('agenda')"><span class="mi">event_note</span><span>Agenda</span></div>
+    <div class="nav-item active" onclick="goTo('dinheiro')"><span class="mi fill">payments</span><span>Financeiro</span></div>
+  </nav>
+</div>
+
+<div class="modal-back" id="modal-form">
+  <div class="modal-sheet" id="modal-form-sheet">
+
+    <div style="display:flex;align-items:center;margin-bottom:20px;">
+      <button onclick="closeM('modal-form')" style="background:none;border:none;cursor:pointer;padding:4px;display:flex;flex-shrink:0;">
+        <span class="mi" style="font-size:32px;">close</span>
+      </button>
+      <h2 style="font-size:21px;font-weight:800;flex:1;text-align:center;padding-right:44px;">Novo Registro</h2>
+    </div>
+
+    <div class="type-toggle" style="margin-bottom:24px;">
+      <button class="type-btn active" id="tipo-venda" onclick="setTipo('venda')">Venda</button>
+      <button class="type-btn" id="tipo-compra" onclick="setTipo('compra')">Gastos</button>
+    </div>
+
+    <div id="bloco-venda">
+
+      <label class="form-label">Qual é o produto?</label>
+      <div style="margin-bottom:20px;">
+        <input class="form-input" id="inp-servico" type="text"
+          placeholder="Ex: 2 cadeiras de ferro brancas, 1 banqueta"/>
+      </div>
+
+      <label class="form-label">Nome do Cliente</label>
+      <div style="margin-bottom:20px;">
+        <input class="form-input" id="inp-nome" type="text" placeholder="Ex: João da Silva"/>
+      </div>
+
+      <label class="form-label">WhatsApp do Cliente</label>
+      <div style="margin-bottom:20px;">
+        <input class="form-input" id="inp-whats" type="tel" inputmode="numeric"
+          placeholder="(00) 00000-0000" oninput="maskPhone(this)"/>
+      </div>
+
+      <label class="form-label">Valor da Venda</label>
+      <div style="margin-bottom:20px;position:relative;">
+        <span style="position:absolute;left:24px;top:50%;transform:translateY(-50%);font-size:20px;font-weight:800;color:#2463eb;pointer-events:none;z-index:1;">R$</span>
+        <input class="form-input" id="inp-valor-venda" readonly
+          style="padding-left:64px;font-size:24px;font-weight:800;border-color:#2563eb;cursor:pointer;"
+          placeholder="0,00" onclick="openNumpad('venda')"/>
+      </div>
+
+      <label class="form-label">Forma de pagamento</label>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px;">
+        <button class="pay-row" id="v-pay-pix" onclick="setPay('v','pix')">
+          <div class="pay-icon" style="background:#f0fdf4;"><span class="mi" style="font-size:32px;color:#16a34a;">payments</span></div>Pix
+        </button>
+        <button class="pay-row" id="v-pay-card" onclick="setPay('v','cartao')">
+          <div class="pay-icon" style="background:#eff6ff;"><span class="mi" style="font-size:32px;color:#2563eb;">credit_card</span></div>Cartão
+        </button>
+        <button class="pay-row" id="v-pay-cash" onclick="setPay('v','dinheiro')">
+          <div class="pay-icon" style="background:#fffbeb;"><span class="mi" style="font-size:32px;color:#d97706;">account_balance_wallet</span></div>Dinheiro
+        </button>
+      </div>
+
+      <label class="form-label">Qual o dia da venda?</label>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <button class="date-btn" id="v-day-ontem" onclick="setDay('v','ontem')">Ontem</button>
+        <button class="date-btn active" id="v-day-hoje" onclick="setDay('v','hoje')">Hoje</button>
+        <button class="date-btn" id="v-day-amanha" onclick="setDay('v','amanha')">Amanhã</button>
+        <button class="date-btn" id="v-day-outro" style="flex:0 0 72px;" onclick="openCal('v')">
+          <span class="mi" style="font-size:24px;">calendar_today</span>
+        </button>
+      </div>
+      <div id="v-day-selected" style="display:none;margin-bottom:16px;padding:10px 16px;background:#eff6ff;border-radius:12px;font-size:15px;font-weight:700;color:#2463eb;align-items:center;gap:8px;">
+        <span class="mi" style="font-size:18px;">event</span>
+        <span id="v-day-selected-text"></span>
+      </div>
+      <div style="margin-bottom:20px;"></div>
+
+      <label class="form-label">Qual o horário marcado?</label>
+      <div style="margin-bottom:20px;">
+        <button class="hora-btn" onclick="openTime('v')">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span class="mi" style="color:#2563eb;">schedule</span>
+            <span id="v-hora-display">09:00</span>
+          </div>
+          <span class="mi" style="color:#2563eb;">expand_more</span>
+        </button>
+      </div>
+
+      <label class="form-label">Endereço de entrega</label>
+      <div style="margin-bottom:20px;">
+        <input class="form-input" id="inp-local" type="text" placeholder="Ex: Rua das Flores, 123"/>
+      </div>
+
+      <label class="form-label">Forma de entrega</label>
+      <div style="display:flex;gap:10px;margin-bottom:16px;">
+        <button class="del-btn active" id="del-carro" onclick="setDelivery('carro')">Carro Próprio</button>
+        <button class="del-btn" id="del-lala" onclick="setDelivery('lala')">Lalamove</button>
+      </div>
+
+      <div id="frete-area" style="display:none;background:#fffbeb;border:2px solid #fde68a;border-radius:1.5rem;padding:20px;margin-bottom:20px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+          <span class="mi fill" style="color:#d97706;font-size:20px;">local_shipping</span>
+          <p style="font-size:14px;font-weight:700;color:#92400e;">O frete Lalamove é sempre pago pela empresa e será registrado como saída.</p>
+        </div>
+        <label class="form-label" style="font-size:16px;">Valor do Frete</label>
+        <div style="position:relative;">
+          <span style="position:absolute;left:24px;top:50%;transform:translateY(-50%);font-size:20px;font-weight:800;color:#ba1a1a;pointer-events:none;z-index:1;">R$</span>
+          <input class="form-input" id="inp-frete" readonly
+            style="padding-left:64px;font-size:24px;font-weight:800;border-color:#fca5a5;cursor:pointer;"
+            placeholder="0,00" onclick="openNumpad('frete')"/>
+        </div>
+      </div>
+    </div>
+
+    <div id="bloco-compra" style="display:none;">
+
+      <label class="form-label">Qual é o gasto?</label>
+      <div style="margin-bottom:20px;">
+        <input class="form-input" id="inp-produto" type="text"
+          placeholder="Ex: Almoço funcionário, aluguel, mercadoria…"/>
+      </div>
+
+      <label class="form-label">Valor do Gasto</label>
+      <div style="margin-bottom:20px;position:relative;">
+        <span style="position:absolute;left:24px;top:50%;transform:translateY(-50%);font-size:20px;font-weight:800;color:#ba1a1a;pointer-events:none;z-index:1;">R$</span>
+        <input class="form-input" id="inp-valor-compra" readonly
+          style="padding-left:64px;font-size:24px;font-weight:800;border-color:#fca5a5;cursor:pointer;"
+          placeholder="0,00" onclick="openNumpad('compra')"/>
+      </div>
+
+      <label class="form-label">Forma de pagamento</label>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:24px;">
+        <button class="pay-row" id="c-pay-pix" onclick="setPay('c','pix')">
+          <div class="pay-icon" style="background:#f0fdf4;"><span class="mi" style="font-size:32px;color:#16a34a;">payments</span></div>Pix
+        </button>
+        <button class="pay-row" id="c-pay-card" onclick="setPay('c','cartao')">
+          <div class="pay-icon" style="background:#eff6ff;"><span class="mi" style="font-size:32px;color:#2563eb;">credit_card</span></div>Cartão
+        </button>
+        <button class="pay-row" id="c-pay-cash" onclick="setPay('c','dinheiro')">
+          <div class="pay-icon" style="background:#fffbeb;"><span class="mi" style="font-size:32px;color:#d97706;">account_balance_wallet</span></div>Dinheiro
+        </button>
+      </div>
+
+      <label class="form-label">Quando foi esse gasto?</label>
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <button class="date-btn" id="c-day-ontem" onclick="setDay('c','ontem')">Ontem</button>
+        <button class="date-btn active" id="c-day-hoje" onclick="setDay('c','hoje')">Hoje</button>
+        <button class="date-btn" id="c-day-amanha" onclick="setDay('c','amanha')">Amanhã</button>
+        <button class="date-btn" id="c-day-outro" style="flex:0 0 72px;" onclick="openCal('c')">
+          <span class="mi" style="font-size:24px;">calendar_today</span>
+        </button>
+      </div>
+      <div id="c-day-selected" style="display:none;margin-bottom:16px;padding:10px 16px;background:#eff6ff;border-radius:12px;font-size:15px;font-weight:700;color:#2463eb;align-items:center;gap:8px;">
+        <span class="mi" style="font-size:18px;">event</span>
+        <span id="c-day-selected-text"></span>
+      </div>
+      <div style="margin-bottom:20px;"></div>
+    </div>
+
+    <button class="btn-primary" style="width:100%;height:68px;font-size:20px;border-radius:1.5rem;" onclick="salvar()">
+      <span class="mi">check</span> Salvar
+    </button>
+    <div style="height:20px;"></div>
+  </div>
+</div>
+
+<div class="dialog-back" id="dialog-cancelar">
+  <div class="dialog-box">
+    <div style="width:96px;height:96px;background:#ffdad6;border-radius:999px;display:flex;align-items:center;justify-content:center;">
+      <span class="mi fill" style="font-size:56px;color:#ba1a1a;">warning</span>
+    </div>
+    <h2 style="font-size:26px;font-weight:900;color:#191b23;line-height:1.2;">Deseja cancelar este registro?</h2>
+    <p style="font-size:17px;color:#434655;line-height:1.5;" id="dialog-cancelar-desc"></p>
+    <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+      <button onclick="confirmarCancelamento()" style="width:100%;height:72px;background:#ba1a1a;color:white;border:none;border-radius:2rem;font-size:20px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        <span class="mi fill">cancel</span> Sim, cancelar
+      </button>
+      <button onclick="closeM('dialog-cancelar')" style="width:100%;height:72px;background:#e7e7f3;color:#434655;border:none;border-radius:2rem;font-size:20px;font-weight:900;cursor:pointer;">
+        Não, voltar
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog-back" id="dialog-reverter">
+  <div class="dialog-box">
+    <div style="width:96px;height:96px;background:#c3f0d4;border-radius:999px;display:flex;align-items:center;justify-content:center;">
+      <span class="mi fill" style="font-size:56px;color:#16a34a;">undo</span>
+    </div>
+    <h2 style="font-size:26px;font-weight:900;color:#191b23;line-height:1.2;">Reativar este registro?</h2>
+    <p style="font-size:17px;color:#434655;line-height:1.5;" id="dialog-reverter-desc"></p>
+    <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+      <button onclick="confirmarReverter()" style="width:100%;height:72px;background:#16a34a;color:white;border:none;border-radius:2rem;font-size:20px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        <span class="mi">undo</span> Sim, reativar
+      </button>
+      <button onclick="closeM('dialog-reverter')" style="width:100%;height:72px;background:#e7e7f3;color:#434655;border:none;border-radius:2rem;font-size:20px;font-weight:900;cursor:pointer;">
+        Não, voltar
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="cal-back" id="modal-cal">
+  <div class="cal-box">
+    <div style="padding:24px 24px 16px;display:flex;align-items:center;justify-content:space-between;">
+      <h4 style="font-size:20px;font-weight:800;">Selecione a data</h4>
+      <button onclick="closeM('modal-cal')" style="width:40px;height:40px;border-radius:999px;background:#f1f5f9;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <span class="mi" style="font-size:22px;color:#64748b;">close</span>
+      </button>
+    </div>
+    <div style="padding:0 24px 24px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+        <button onclick="calPrev()" style="padding:8px;background:none;border:none;cursor:pointer;">
+          <span class="mi" style="font-size:26px;color:#94a3b8;">chevron_left</span>
+        </button>
+        <span id="cal-month" style="font-size:18px;font-weight:700;"></span>
+        <button onclick="calNext()" style="padding:8px;background:none;border:none;cursor:pointer;">
+          <span class="mi" style="font-size:26px;color:#94a3b8;">chevron_right</span>
+        </button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:6px;">
+        <span style="font-size:12px;font-weight:700;color:#94a3b8;">Dom</span>
+        <span style="font-size:12px;font-weight:700;color:#94a3b8;">Seg</span>
+        <span style="font-size:12px;font-weight:700;color:#94a3b8;">Ter</span>
+        <span style="font-size:12px;font-weight:700;color:#94a3b8;">Qua</span>
+        <span style="font-size:12px;font-weight:700;color:#94a3b8;">Qui</span>
+        <span style="font-size:12px;font-weight:700;color:#94a3b8;">Sex</span>
+        <span style="font-size:12px;font-weight:700;color:#94a3b8;">Sáb</span>
+      </div>
+      <div id="cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;"></div>
+      <div style="margin-top:20px;">
+        <button onclick="confirmCal()" class="btn-primary" style="width:100%;height:60px;font-size:18px;border-radius:999px;">Confirmar Data</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="time-back" id="modal-time">
+  <div class="time-sheet">
+    <div style="display:flex;justify-content:center;padding:16px 0 8px;">
+      <div style="width:48px;height:6px;background:#e2e8f0;border-radius:999px;"></div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px 16px;">
+      <h2 style="font-size:20px;font-weight:800;">Escolha o Horário</h2>
+      <button onclick="closeM('modal-time')" style="width:40px;height:40px;border-radius:999px;background:#f1f5f9;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+        <span class="mi" style="font-size:22px;color:#64748b;">close</span>
+      </button>
+    </div>
+    <div id="time-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow-y:auto;flex:1;padding-bottom:12px;"></div>
+    <div style="padding-top:14px;">
+      <button onclick="confirmTime()" class="btn-primary" style="width:100%;height:60px;font-size:18px;border-radius:999px;">Confirmar Horário</button>
+    </div>
+  </div>
+</div>
+
+<div class="numpad-back" id="modal-numpad">
+  <div class="numpad-sheet">
+    <div style="display:flex;justify-content:center;padding:12px 0 6px;">
+      <div style="width:48px;height:6px;background:#e2e8f0;border-radius:999px;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 24px 14px;">
+      <span style="font-size:15px;font-weight:600;color:#737686;" id="numpad-label">Valor</span>
+      <div style="font-size:30px;font-weight:900;color:#2463eb;" id="numpad-display">R$ 0,00</div>
+      <button onclick="closeM('modal-numpad')" style="color:#2463eb;font-weight:700;font-size:18px;background:none;border:none;cursor:pointer;padding:8px;">OK</button>
+    </div>
+    <div style="background:#D1D3D9;padding:8px;padding-bottom:32px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+      <div class="ios-key" onclick="numKey('1')">1</div>
+      <div class="ios-key" onclick="numKey('2')">2</div>
+      <div class="ios-key" onclick="numKey('3')">3</div>
+      <div class="ios-key" onclick="numKey('4')">4</div>
+      <div class="ios-key" onclick="numKey('5')">5</div>
+      <div class="ios-key" onclick="numKey('6')">6</div>
+      <div class="ios-key" onclick="numKey('7')">7</div>
+      <div class="ios-key" onclick="numKey('8')">8</div>
+      <div class="ios-key" onclick="numKey('9')">9</div>
+      <div class="ios-key" style="background:transparent;box-shadow:none;font-size:28px;font-weight:700;" onclick="numKey(',')">.</div>
+      <div class="ios-key" onclick="numKey('0')">0</div>
+      <div class="ios-key" style="background:transparent;box-shadow:none;" onclick="numKey('⌫')">
+        <span class="mi" style="font-size:26px;">backspace</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// SVG ICONS (inline base64) 
+// WhatsApp official green #25D366, white logo paths
+// Waze official blue #33CCFF, white logo
+// ═══════════════════════════════════════════
+const WA_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="26" height="26">
+  <path fill="#fff" d="M24 4C13 4 4 13 4 24c0 3.6 1 7 2.7 9.9L4 44l10.4-2.7C17.2 43 20.5 44 24 44c11 0 20-9 20-20S35 4 24 4z"/>
+  <path fill="#25D366" d="M24 6.8c-9.5 0-17.2 7.7-17.2 17.2 0 3.3.9 6.4 2.6 9.1l.4.6-1.6 5.9 6-1.6.6.3C17.6 39.8 20.7 40.8 24 40.8c9.5 0 17.2-7.7 17.2-17.2S33.5 6.8 24 6.8z"/>
+  <path fill="#fff" d="M18.1 14.6c-.4-1-.8-1-1.2-1-.3 0-.6 0-.9.1-.3.1-.8.3-1.3.8-.4.5-1.6 1.6-1.6 3.9s1.7 4.5 1.9 4.8c.2.3 3.2 5.2 8 7 1.1.4 2 .7 2.6.8.7.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.4-.3-.8-.5-.4-.2-2.3-1.1-2.6-1.3-.3-.1-.5-.2-.8.2-.2.4-.9 1.1-1.1 1.3-.2.2-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8.2-.2.4-.5.6-.7.2-.2.2-.4.4-.6.1-.2.1-.4 0-.6-.1-.2-.8-2-.1-.3z"/>
+</svg>`;
+
+const WAZE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="28" height="28">
+  <ellipse cx="24" cy="26" rx="18" ry="16" fill="#fff"/>
+  <path fill="#fff" d="M24 8C14.1 8 6 15.4 6 24.5c0 5.2 2.6 9.8 6.7 12.8L11 42l5.1-1.6C17.9 41.4 20.9 42 24 42c9.9 0 18-7.4 18-16.5S33.9 8 24 8z"/>
+  <path fill="#33CCFF" d="M24 10c-8.8 0-16 6.9-16 15.5 0 4.7 2.2 8.9 5.7 11.7l-1.3 3.9 4.4-1.4C18.7 40.5 21.3 41 24 41c8.8 0 16-6.9 16-15.5S32.8 10 24 10z"/>
+  <circle cx="19" cy="24" r="2.5" fill="#fff"/>
+  <circle cx="29" cy="24" r="2.5" fill="#fff"/>
+  <path fill="#fff" d="M19.5 30.5c1.1 1.5 2.8 2.5 4.5 2.5s3.4-1 4.5-2.5" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="31" cy="14" rx="3" ry="4" fill="#fff" transform="rotate(-15 31 14)"/>
+  <circle cx="33" cy="10" r="1.5" fill="#fff"/>
+</svg>`;
+
+// ═══════════════════════════════════════════
+// BACKEND CONFIG
+// ═══════════════════════════════════════════
+const BACKEND_URL   = 'https://script.google.com/macros/s/AKfycbxAYV62ub7GbkQtXZVlYI8xXB6JU9J59z1SyaGDdMVBu9oGi5Rs9gjNpJyh0jfN6SfL/exec';
+const BACKEND_TOKEN = 'Calebe_123';
+
+// ═══════════════════════════════════════════
+// PIN CONFIG
+// ═══════════════════════════════════════════
+const PIN_CORRETO   = '1234';   // ← Troque pelo PIN desejado
+const PIN_TIMEOUT   = 30 * 60 * 1000; // 30 minutos sem uso → pede PIN de novo
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let data = JSON.parse(localStorage.getItem('renove_v5') || '[]');
+let offset = 0;
+
+let tipo = 'venda';
+let vDay = 'hoje', cDay = 'hoje';
+let vDayCustom = null, cDayCustom = null;
+let vHora = '09:00';
+let vPay = null, cPay = null;
+let delivery = 'carro', fretePag = 'cliente';
+
+let numRawV = '', numRawC = '', numRawF = '';
+let numTarget = null;
+
+let cancelId = null, revertId = null;
+let calTarget = null, calY, calM, calSel = null;
+let timeTgt = null, timeSel = '09:00';
+
+// ═══════════════════════════════════════════
+// PIN LOGIC
+// ═══════════════════════════════════════════
+let pinBuffer = '';
+let pinTentativas = 0;
+let pinBloqueadoAte = 0;
+let pinLastActivity = Date.now();
+
+function pinKey(k){
+  if(Date.now() < pinBloqueadoAte){
+    const seg = Math.ceil((pinBloqueadoAte - Date.now()) / 1000);
+    setPinSubtitle(`Aguarde ${seg}s para tentar de novo`, true);
+    return;
+  }
+  if(k === '⌫'){ pinBuffer = pinBuffer.slice(0,-1); }
+  else if(pinBuffer.length < 4){ pinBuffer += k; }
+  updatePinDots();
+  if(pinBuffer.length === 4) setTimeout(checkPin, 120);
+}
+
+function updatePinDots(){
+  for(let i=0;i<4;i++){
+    document.getElementById('pd'+i).classList.toggle('filled', i < pinBuffer.length);
+  }
+}
+
+function checkPin(){
+  if(pinBuffer === PIN_CORRETO){
+    pinTentativas = 0;
+    pinBuffer = '';
+    updatePinDots();
+    localStorage.setItem('pin_ok', Date.now().toString());
+    document.getElementById('screen-pin').style.display = 'none';
+    pinLastActivity = Date.now();
+    syncFromBackend(); // busca dados frescos ao entrar
+  } else {
+    pinTentativas++;
+    pinBuffer = '';
+    updatePinDots();
+    if(pinTentativas >= 5){
+      pinBloqueadoAte = Date.now() + 60000;
+      pinTentativas = 0;
+      setPinSubtitle('Muitas tentativas. Aguarde 1 minuto.', true);
+    } else {
+      setPinSubtitle(`PIN incorreto. Tentativa ${pinTentativas}/5`, true);
+      setTimeout(()=>setPinSubtitle('Digite seu PIN para entrar', false), 2000);
+    }
+  }
+}
+
+function setPinSubtitle(txt, erro){
+  const el = document.getElementById('pin-subtitle');
+  el.textContent = txt;
+  el.style.color = erro ? '#ba1a1a' : '#737686';
+}
+
+function checkPinTimeout(){
+  if(document.getElementById('screen-pin').style.display === 'none'){
+    if(Date.now() - pinLastActivity > PIN_TIMEOUT){
+      document.getElementById('screen-pin').style.display = 'flex';
+      setPinSubtitle('Digite seu PIN para entrar', false);
+      pinBuffer = ''; updatePinDots();
+    }
+  }
+}
+
+// Atualiza lastActivity em qualquer toque
+document.addEventListener('touchstart', ()=>{ pinLastActivity = Date.now(); });
+document.addEventListener('click', ()=>{ pinLastActivity = Date.now(); });
+// Verifica timeout a cada 60s
+setInterval(checkPinTimeout, 60000);
+
+function initPin(){
+  const lastOk = parseInt(localStorage.getItem('pin_ok') || '0');
+  if(Date.now() - lastOk < PIN_TIMEOUT){
+    // Ainda dentro do período de sessão
+    document.getElementById('screen-pin').style.display = 'none';
+    pinLastActivity = Date.now();
+  }
+  // Se não, a tela de PIN já está visível por padrão
+}
+
+// ═══════════════════════════════════════════
+// SYNC — Google Sheets
+// ═══════════════════════════════════════════
+let syncTimer = null;
+
+function showSync(msg){
+  const b = document.getElementById('sync-badge');
+  document.getElementById('sync-text').textContent = msg;
+  b.classList.add('show');
+}
+function hideSync(){ document.getElementById('sync-badge').classList.remove('show'); }
+
+async function syncFromBackend(){
+  showSync('Sincronizando…');
+  try {
+    const res = await fetch(`${BACKEND_URL}?token=${BACKEND_TOKEN}`, {cache:'no-store'});
+    const json = await res.json();
+    if(json.ok && Array.isArray(json.registros)){
+      const serverIds = new Set(json.registros.map(r => String(r.id)));
+
+      // Pega os dados locais que o servidor não tem.
+      // SE tiver '_pendente', é porque o app tentou salvar e tava sem internet (envia pro servidor).
+      // SE NÃO tiver, é porque já tinha subido e você apagou no Sheets (então o app deve ignorar/apagar).
+      const localOnly = data.filter(d => !serverIds.has(String(d.id)) && d._pendente);
+
+      // Mescla: servidor + locais que realmente precisam subir
+      data = [
+        ...json.registros.map(r => { 
+          const c = {...r}; 
+          delete c._pendente; 
+          
+          if(c.id) c.id = String(c.id);
+
+          if (c.date) {
+            if (String(c.date).includes('T')) c.date = c.date.split('T')[0];
+            else if (String(c.date).includes('/')) {
+              const partes = c.date.split('/');
+              if (partes.length === 3) c.date = `${partes[2]}-${partes[1]}-${partes[0]}`;
+            }
+          }
+
+          // Normaliza a HORA (Conserta o erro do Google Sheets de 1899)
+          if (c.hora && String(c.hora).includes('T')) {
+            const dObj = new Date(c.hora);
+            if (!isNaN(dObj.getTime())) {
+              const h = String(dObj.getHours()).padStart(2, '0');
+              const m = String(dObj.getMinutes()).padStart(2, '0');
+              c.hora = `${h}:${m}`;
+            }
+          }
+
+          if (c.valor) c.valor = parseFloat(String(c.valor).replace(/[^\d.,]/g, '').replace(',','.'));
+          if (c.frete) c.frete = parseFloat(String(c.frete).replace(/[^\d.,]/g, '').replace(',','.'));
+
+          return c; 
+        }),
+        ...localOnly
+      ];
+      localStorage.setItem('renove_v5', JSON.stringify(data));
+
+      // Tenta enviar ao backend os registros que ele ainda não tem
+      for(const reg of localOnly){
+        const acao = reg._pendente==='cancelar' ? 'cancelar'
+                   : reg._pendente==='reativar' ? 'reativar'
+                   : 'salvar';
+        const ok = await backendPost(acao, reg);
+        if(ok){
+          const idx = data.findIndex(d=>String(d.id)===String(reg.id));
+          if(idx>=0){ delete data[idx]._pendente; }
+        }
+      }
+      if(localOnly.length > 0) localStorage.setItem('renove_v5', JSON.stringify(data));
+
+      hideSync();
+      renderAgenda();
+      if(document.getElementById('screen-dinheiro').classList.contains('active')) renderDinheiro();
+    } else {
+      hideSync();
+    }
+  } catch(e){
+    hideSync(); // offline — mantém dados locais intactos
+  }
+}
+
+async function backendPost(acao, registro){
+  try {
+    const res = await fetch(BACKEND_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ token: BACKEND_TOKEN, acao, registro })
+    });
+    const json = await res.json();
+    return json.ok;
+  } catch(e){
+    return false; // offline — dado fica local com flag _pendente
+  }
+}
+
+// ═══════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIAS_S = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+
+function fmt(d) {
+  const ano = d.getFullYear();
+  const mes = String(d.getMonth() + 1).padStart(2, '0');
+  const dia = String(d.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}function today(){ return fmt(new Date()); }
+function off(n){ const d=new Date(); d.setDate(d.getDate()+n); return fmt(d); }
+
+function agendaLabel(s){
+  const d = new Date(s+'T12:00:00');
+  const base = `${d.getDate()} de ${MESES[d.getMonth()]}`;
+  if(s===today()) return `Hoje, ${base}`;
+  if(s===off(-1)) return `Ontem, ${base}`;
+  if(s===off(1)) return `Amanhã, ${base}`;
+  return `${DIAS_S[d.getDay()]}, ${base}`;
+}
+
+function humanDate(s){
+  const d = new Date(s+'T12:00:00');
+  return `${DIAS_S[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+}
+
+function fmtMoney(v){
+  if(v===undefined||v===null||isNaN(v)) return '—';
+  return 'R$ '+parseFloat(v).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+}
+
+function getDate(p){
+  const day = p==='v'?vDay:cDay;
+  const custom = p==='v'?vDayCustom:cDayCustom;
+  if(day==='hoje') return today();
+  if(day==='ontem') return off(-1);
+  if(day==='amanha') return off(1);
+  return custom||today();
+}
+
+function save(registro, acao){
+  localStorage.setItem('renove_v5', JSON.stringify(data));
+  if(registro && acao){
+    showSync('Salvando…');
+    backendPost(acao, registro).then(ok=>{
+      if(ok){
+        // Remove flag _pendente se existia
+        const idx = data.findIndex(d=>String(d.id)===String(registro.id));
+        if(idx>=0 && data[idx]._pendente){ delete data[idx]._pendente; localStorage.setItem('renove_v5',JSON.stringify(data)); }
+        hideSync();
+      } else {
+        // Marca com a ação para o sync reenviar depois
+        const idx = data.findIndex(d=>String(d.id)===String(registro.id));
+        if(idx>=0){ data[idx]._pendente = acao; localStorage.setItem('renove_v5',JSON.stringify(data)); }
+        hideSync();
+      }
+    });
+  }
+}
+function closeM(id){ document.getElementById(id).classList.remove('open'); }
+
+// ═══════════════════════════════════════════
+// TOP BANNER
+// ═══════════════════════════════════════════
+let bannerTimer = null;
+function showBanner(type, icon, text){
+  const b = document.getElementById('top-banner');
+  b.className = `top-banner ${type} show`;
+  document.getElementById('top-banner-icon').textContent = icon;
+  document.getElementById('top-banner-text').textContent = text;
+  if(bannerTimer) clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(()=>b.classList.remove('show'), 3200);
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function goTo(tab){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+tab).classList.add('active');
+  
+  // Dispara a sincronização com o Google Sheets toda vez que muda de aba
+  syncFromBackend(); 
+
+  if(tab==='dinheiro') {
+    renderDinheiro(); 
+  } else {
+    offset = 0; // Zera o deslocamento: sempre volta para HOJE ao abrir a agenda
+    renderAgenda();
+  }
+}
+// ═══════════════════════════════════════════
+// AGENDA RENDER
+// ═══════════════════════════════════════════
+function changeDay(d){ offset+=d; renderAgenda(); }
+
+function renderAgenda(){
+  const s = off(offset);
+  document.getElementById('agenda-title').textContent = agendaLabel(s);
+
+  const items = data.filter(c=>c.date===s).sort((a,b)=>{
+    // cancelled go to the bottom
+    if(a.status==='cancelado' && b.status!=='cancelado') return 1;
+    if(b.status==='cancelado' && a.status!=='cancelado') return -1;
+    return a.hora.localeCompare(b.hora);
+  });
+  const list = document.getElementById('agenda-list');
+  const empty = document.getElementById('agenda-empty');
+  const summaryBar = document.getElementById('agenda-day-summary');
+  const scrollCue = document.getElementById('scroll-cue');
+
+  // subtitle
+  const ativos = items.filter(c=>c.status!=='cancelado');
+  const sumEl = document.getElementById('agenda-summary');
+  if(!items.length){ sumEl.textContent=''; }
+  else {
+    const n = ativos.length;
+    sumEl.textContent = n === 0 ? 'Nenhum serviço ativo'
+      : n === 1 ? '1 serviço programado'
+      : `${n} serviços programados`;
+  }
+
+  // summary bar — frete pago pela empresa conta como saída
+  if(ativos.length > 0){
+    let entradas=0, saidas=0;
+    ativos.forEach(c=>{
+      if(c.tipo==='venda') entradas+=parseFloat(c.valor||0);
+      else saidas+=parseFloat(c.valor||0);
+      if(c.frete && c.fretePag==='eu') saidas+=parseFloat(c.frete||0);
+    });
+    document.getElementById('summary-entradas').textContent = fmtMoney(entradas);
+    document.getElementById('summary-saidas').textContent = fmtMoney(saidas);
+    summaryBar.style.display='flex';
+  } else {
+    summaryBar.style.display='none';
+  }
+
+  if(!items.length){ list.innerHTML=''; empty.style.display='flex'; scrollCue.style.display='none'; return; }
+  empty.style.display='none';
+  list.innerHTML = items.map(renderCard).join('');
+  scrollCue.style.display = items.length > 1 ? 'flex' : 'none';
+}
+
+// Returns an inline value row: arrow icon (green/red) + valor bold + status tag (pill)
+function valorRow(c){
+  if(c.status==='cancelado'){
+    return `<div style="display:flex;align-items:center;gap:8px;">
+      <span class="mi" style="font-size:22px;color:#94a3b8;">block</span>
+      <span style="font-size:17px;font-weight:800;color:#94a3b8;">Cancelado</span>
+    </div>`;
+  }
+  const t = today();
+  const isPast = c.date < t, isFut = c.date > t;
+  const isVenda = c.tipo === 'venda';
+
+  // arrow + color
+  const arrowIcon = isVenda ? 'arrow_upward' : 'arrow_downward';
+  const valueColor = isVenda ? '#15803d' : '#b91c1c';
+
+  // status tag
+  let tagClass, tagLabel;
+  if(isVenda){
+    if(isPast)      { tagClass='tag-recebido'; tagLabel='Recebido'; }
+    else if(isFut)  { tagClass='tag-areceber'; tagLabel='A receber'; }
+    else            { tagClass='tag-previsto';  tagLabel='Previsto'; }
+  } else {
+    if(isPast)      { tagClass='tag-pago';    tagLabel='Pago'; }
+    else if(isFut)  { tagClass='tag-apagar';  tagLabel='A pagar'; }
+    else            { tagClass='tag-previsto'; tagLabel='Previsto'; }
+  }
+
+  return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <span class="mi" style="font-size:26px;color:${valueColor};">${arrowIcon}</span>
+    <span style="font-size:22px;font-weight:900;color:${valueColor};letter-spacing:-.01em;">${fmtMoney(c.valor)}</span>
+    <span class="status-tag ${tagClass}">${tagLabel}</span>
+  </div>`;
+}
+
+function openWhatsApp(num, msg){
+  const overlay = document.getElementById('wa-overlay');
+  overlay.style.display='flex';
+
+  // Fire deep link via hidden iframe (no page navigation, no confirm popup)
+  const waLink = `whatsapp://send?phone=55${num}&text=${msg}`;
+  const iframe = document.createElement('iframe');
+  iframe.style.display='none';
+  iframe.src = waLink;
+  document.body.appendChild(iframe);
+
+  // Fallback: if app not installed after 1.4s, go to wa.me
+  const fallback = setTimeout(()=>{
+    window.location.href = `https://wa.me/55${num}?text=${msg}`;
+  }, 1400);
+
+  // Close overlay as soon as user returns to this tab/app
+  function onReturn(){
+    overlay.style.display='none';
+    clearTimeout(fallback);
+    document.removeEventListener('visibilitychange', onReturn);
+    if(iframe.parentNode) document.body.removeChild(iframe);
+  }
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'visible') onReturn();
+  });
+
+  // Safety fallback: close overlay after 8s even if visibilitychange doesn't fire
+  setTimeout(()=>{ onReturn(); }, 8000);
+}
+
+function openWaze(address){
+  const q = encodeURIComponent(address);
+  // Use iframe trick to fire deep link without leaving the page / triggering confirm
+  const iframe = document.createElement('iframe');
+  iframe.style.display='none';
+  iframe.src = `waze://ul?navigate=yes&q=${q}`;
+  document.body.appendChild(iframe);
+  // Fallback to waze.com after 1.5s if app not installed
+  setTimeout(()=>{
+    document.body.removeChild(iframe);
+    window.location.href = `https://waze.com/ul?q=${q}&navigate=yes`;
+  }, 1500);
+}
+
+function renderCard(c){
+  const can = c.status==='cancelado';
+  const wn=(c.whats||'').replace(/\D/g,'');
+  const wm=encodeURIComponent(`Olá ${c.nome||''}! Tudo bem? Passando para confirmar nosso compromisso. 😊`);
+  const principal = c.tipo==='venda'?(c.nome||''):(c.produto||'Material');
+  const pagStr = c.pagamento ? {pix:'Pix',cartao:'Cartão',dinheiro:'Dinheiro'}[c.pagamento]||c.pagamento : null;
+  const cardBg = can ? 'background:#f8f8f8;filter:grayscale(1);opacity:.75;' : 'background:white;';
+  const hasWaze = !!(c.local && !can);
+  const hasWA   = !!(wn && !can);
+
+  return `<div class="card" style="${cardBg}border-radius:20px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.07);border:1px solid rgba(195,198,215,.35);">
+
+    <div style="margin-bottom:10px;">
+      ${c.hora ? `<span style="font-size:12px;font-weight:700;letter-spacing:1px;color:${can?'#94a3b8':'#2463eb'};">${c.hora}</span>` : ''}
+      <h2 style="font-size:20px;font-weight:900;text-transform:uppercase;line-height:1.15;margin:1px 0 0;${can?'color:#94a3b8;text-decoration:line-through;':''}">${c.servico||c.produto||'Registro'}</h2>
+    </div>
+
+    <div style="padding:10px 0;border-top:1px solid #f3f3fe;border-bottom:1px solid #f3f3fe;margin-bottom:10px;">
+      ${valorRow(c)}
+      ${pagStr ? `<span style="font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#737686;margin-left:34px;margin-top:2px;display:block;">Pagamento: ${pagStr}</span>` : ''}
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px;">
+      ${principal ? `<p style="font-size:15px;font-weight:800;color:${can?'#94a3b8':'#191b23'};${can?'text-decoration:line-through;':''}">${principal}</p>` : ''}
+      ${c.local ? `<div style="display:flex;align-items:center;gap:4px;font-size:13px;color:${can?'#94a3b8':'#434655'};${can?'text-decoration:line-through;':''}"><span class="mi" style="font-size:16px;flex-shrink:0;">location_on</span>${c.local}</div>` : ''}
+      ${c.delivery||c.frete ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+        ${c.delivery ? `<span class="info-chip">${c.delivery==='carro'?'🚗 Carro Próprio':'📦 Lalamove'}</span>` : ''}
+        ${c.frete ? `<span class="info-chip">Frete: ${fmtMoney(c.frete)} · Empresa paga</span>` : ''}
+      </div>` : ''}
+    </div>
+
+    ${!can ? `<div style="display:flex;flex-direction:column;gap:8px;">
+      ${(hasWA||hasWaze) ? `<div style="display:grid;grid-template-columns:${hasWA&&hasWaze?'1fr 1fr':'1fr'};gap:8px;">
+        ${hasWA ? `<button class="btn-whatsapp" style="width:100%;height:52px;border-radius:14px;font-size:16px;font-weight:800;" onclick="openWhatsApp('${wn}','${wm}')">
+          ${WA_SVG} Zap
+        </button>` : ''}
+        ${hasWaze ? `<button class="btn-waze" style="width:100%;height:52px;border-radius:14px;font-size:16px;font-weight:800;" onclick="openWaze('${c.local.replace(/'/g,"\\'")}')">
+          ${WAZE_SVG} Waze
+        </button>` : ''}
+      </div>` : ''}
+      <button class="btn-danger" style="width:100%;height:44px;border-radius:12px;font-size:13px;font-weight:800;letter-spacing:.03em;" onclick="abrirCancelar('${c.id}')">
+        <span class="mi" style="font-size:17px;">cancel</span> CANCELAR REGISTRO
+      </button>
+    </div>` : `
+    <button class="btn-undo" style="width:100%;height:48px;border-radius:12px;font-size:13px;filter:none;" onclick="abrirReverter('${c.id}')">
+      <span class="mi" style="font-size:18px;">undo</span> REVERTER CANCELAMENTO
+    </button>`}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════
+// DINHEIRO
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// DINHEIRO — TIMELINE
+// ═══════════════════════════════════════════
+let moneyYear = new Date().getFullYear();
+let moneyMonth = new Date().getMonth(); // 0-based
+
+function moneyPrevMonth(){
+  moneyMonth--;
+  if(moneyMonth < 0){ moneyMonth=11; moneyYear--; }
+  renderDinheiro();
+}
+function moneyNextMonth(){
+  moneyMonth++;
+  if(moneyMonth > 11){ moneyMonth=0; moneyYear++; }
+  renderDinheiro();
+}
+
+function renderDinheiro(){
+  // ── month header ──
+  document.getElementById('money-month-name').textContent = MESES[moneyMonth];
+  document.getElementById('money-year-name').textContent  = moneyYear;
+
+  const mesStr = `${moneyYear}-${String(moneyMonth+1).padStart(2,'0')}`;
+  const pm = {pix:'Pix',cartao:'Cartão',dinheiro:'Dinheiro'};
+  const t = today();
+
+  // Gather all entries for this month (including frete when empresa paga)
+  const entries = [];
+  data.filter(c=>c.date&&c.date.startsWith(mesStr)&&c.status!=='cancelado').forEach(c=>{
+    entries.push({...c, _isFrete:false});
+    if(c.frete && c.fretePag==='eu' && c.tipo==='venda'){
+      entries.push({...c, _isFrete:true, id:c.id+'_frete'});
+    }
+  });
+
+  // ── balance card ──
+  // Saldo real: only past + today confirmed entries
+  // Previsto: future entries
+  let recReal=0, pagReal=0, recPrev=0, pagPrev=0;
+  entries.forEach(e=>{
+    const isPast = e.date <= t; // today and before = real
+    const val = parseFloat(e._isFrete ? e.frete : e.valor)||0;
+    if(!e._isFrete && e.tipo==='venda'){
+      if(isPast) recReal+=val; else recPrev+=val;
+    } else {
+      if(isPast) pagReal+=val; else pagPrev+=val;
+    }
+  });
+  const saldoReal = recReal - pagReal;
+  const saldoPrev = saldoReal + recPrev - pagPrev;
+
+  document.getElementById('money-saldo').textContent      = fmtMoney(saldoReal);
+  document.getElementById('money-rec-val').textContent    = fmtMoney(recReal);
+  document.getElementById('money-pag-val').textContent    = fmtMoney(pagReal);
+  // forecast row
+  const forecastEl = document.getElementById('money-forecast');
+  if(recPrev > 0 || pagPrev > 0){
+    document.getElementById('money-forecast-val').textContent = fmtMoney(saldoPrev);
+    document.getElementById('money-forecast-rec').textContent = `↑ ${fmtMoney(recPrev)} a receber`;
+    document.getElementById('money-forecast-pag').textContent = `↓ ${fmtMoney(pagPrev)} a pagar`;
+    forecastEl.style.display='block';
+  } else {
+    forecastEl.style.display='none';
+  }
+
+  const timelineEl = document.getElementById('money-timeline');
+  const emptyEl    = document.getElementById('money-empty');
+
+  if(!entries.length){
+    timelineEl.innerHTML=''; emptyEl.style.display='block'; return;
+  }
+  emptyEl.style.display='none';
+
+  // Generate ALL days of the month (descending), show empty days too
+  const daysInMonth = new Date(moneyYear, moneyMonth+1, 0).getDate();
+  const allDates = [];
+  for(let d=daysInMonth; d>=1; d--){
+    allDates.push(`${moneyYear}-${String(moneyMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
+  }
+
+  // Group entries by date
+  const byDate = {};
+  entries.forEach(e=>{
+    if(!byDate[e.date]) byDate[e.date]=[];
+    byDate[e.date].push(e);
+  });
+
+  const DIAS_PT = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+  const payIcon = {pix:'qr_code', cartao:'credit_card', dinheiro:'account_balance_wallet'};
+  const vendaIcon = 'sell';
+  const gastoIcon = 'shopping_cart';
+  const freteIcon = 'local_shipping';
+
+  timelineEl.innerHTML = allDates.map(dateStr=>{
+    const items = byDate[dateStr] || [];
+    const isEmpty = items.length === 0;
+    const isFuture = dateStr > t;
+    const d = new Date(dateStr+'T12:00:00');
+    const dayNum  = d.getDate();
+    const isToday = dateStr === t;
+    const isOntem = dateStr === off(-1);
+    const diaSem  = isToday ? 'Hoje' : isOntem ? 'Ontem' : DIAS_PT[d.getDay()];
+    const diaLong = `${DIAS_PT[d.getDay()]}, ${dayNum} de ${MESES[d.getMonth()]}`;
+
+    // Dias futuros SEM movimentação: ocultar completamente
+    if(isEmpty && isFuture) return '';
+
+    // Dias passados/hoje SEM movimentação: "Sem Movimento" esmaecido
+    if(isEmpty){
+      return `<div class="tl-item" style="display:flex;gap:16px;position:relative;padding-bottom:18px;opacity:.72;">
+        <div class="tl-dot">
+          <span style="font-size:13px;font-weight:700;color:#6b7280;">${dayNum}</span>
+        </div>
+        <div class="tl-card" style="margin-top:4px;display:flex;justify-content:space-between;align-items:center;background:#f4f5f7;border-color:#e0e4ea;box-shadow:none;">
+          <div>
+            <h3 style="font-size:15px;font-weight:800;color:#4b5563;">${diaSem}</h3>
+            <p style="font-size:11px;color:#6b7280;font-weight:500;margin-top:1px;">${diaLong}</p>
+          </div>
+          <div style="background:#e5e7eb;color:#4b5563;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">Sem Movimento</div>
+        </div>
+      </div>`;
+    }
+
+    // Dias futuros COM movimentação: aparecem, mas com visual cinza/pendente
+    if(isFuture){
+      const rowsHtml = items.map(e=>{
+        const isV = !e._isFrete && e.tipo==='venda';
+        const isF = e._isFrete;
+        const title = isF ? 'Frete Lalamove' : isV ? (e.servico||'Venda') : (e.produto||'Gasto');
+        const valor = isF ? e.frete : e.valor;
+        const payStr = e.pagamento ? pm[e.pagamento] : null;
+        const pIcon  = e.pagamento ? payIcon[e.pagamento] : null;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+            <div style="width:38px;height:38px;border-radius:999px;background:#e5e7eb;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <span class="mi" style="font-size:18px;color:#6b7280;">${isF?freteIcon:isV?vendaIcon:gastoIcon}</span>
+            </div>
+            <div style="min-width:0;">
+              <p style="font-size:14px;font-weight:700;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</p>
+              ${payStr?`<p style="font-size:10px;font-weight:800;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:3px;margin-top:1px;"><span class="mi" style="font-size:12px;">${pIcon}</span>${payStr}</p>`:''}
+            </div>
+          </div>
+          <span style="font-size:14px;font-weight:900;color:#374151;white-space:nowrap;">${isV&&!isF?'+':'-'}${fmtMoney(valor)}</span>
+        </div>`;
+      }).join('<div style="border-top:1px dashed #e9ecef;margin:10px 0;"></div>');
+
+      let dayRec=0, dayPag=0;
+      items.forEach(e=>{
+        if(!e._isFrete && e.tipo==='venda') dayRec+=parseFloat(e.valor||0);
+        else dayPag+=parseFloat(e._isFrete?e.frete:e.valor)||0;
+      });
+      const dayNet = dayRec - dayPag;
+
+      return `<div class="tl-item" style="display:flex;gap:16px;position:relative;padding-bottom:24px;opacity:.72;">
+        <div class="tl-dot" style="border-style:dashed;border-color:#9ca3af;">
+          <span style="font-size:13px;font-weight:700;color:#6b7280;">${dayNum}</span>
+        </div>
+        <div class="tl-card" style="margin-top:4px;background:#f4f5f7;border-color:#e0e4ea;box-shadow:none;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+            <div>
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+                <span class="mi" style="font-size:13px;color:#6b7280;">schedule</span>
+                <span style="font-size:11px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;">Previsto</span>
+              </div>
+              <h3 style="font-size:15px;font-weight:800;color:#374151;">${diaSem}</h3>
+              <p style="font-size:11px;color:#6b7280;font-weight:500;margin-top:1px;">${diaLong}</p>
+            </div>
+            <div style="background:#e5e7eb;color:#374151;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:800;text-transform:uppercase;white-space:nowrap;">${dayNet>=0?'+':'-'}${fmtMoney(Math.abs(dayNet))}</div>
+          </div>
+          <div style="padding-top:12px;border-top:1px dashed #d1d5db;">${rowsHtml}</div>
+        </div>
+      </div>`;
+    }
+
+    // Dias passados/hoje COM movimentação: visual completo e colorido
+    let dayRec=0, dayPag=0;
+    items.forEach(e=>{
+      if(!e._isFrete && e.tipo==='venda') dayRec+=parseFloat(e.valor||0);
+      else dayPag+=parseFloat(e._isFrete?e.frete:e.valor)||0;
+    });
+    const dayNet = dayRec - dayPag;
+    const dayBadgeBg  = dayNet>=0 ? '#E8F5E9' : '#FFEBEE';
+    const dayBadgeTxt = dayNet>=0 ? '#2E7D32' : '#C62828';
+    const dayBadgeStr = `${dayNet>=0?'+':'-'}${fmtMoney(Math.abs(dayNet))}`;
+
+    const rowsHtml = items.map(e=>{
+      const isV = !e._isFrete && e.tipo==='venda';
+      const isF = e._isFrete;
+      const cor = isV ? '#2E7D32' : '#C62828';
+      const icon = isF ? freteIcon : isV ? vendaIcon : gastoIcon;
+      const iconBg = isV ? '#f0fdf4' : '#fff1f2';
+      const iconColor = isV ? '#16a34a' : '#e11d48';
+      const title = isF ? 'Frete Lalamove' : isV ? (e.servico||'Venda') : (e.produto||'Gasto');
+      const valor = isF ? e.frete : e.valor;
+      const payStr = e.pagamento ? pm[e.pagamento] : null;
+      const pIcon  = e.pagamento ? payIcon[e.pagamento] : null;
+      return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;">
+          <div style="width:38px;height:38px;border-radius:999px;background:${iconBg};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span class="mi" style="font-size:18px;color:${iconColor};">${icon}</span>
+          </div>
+          <div style="min-width:0;">
+            <p style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${title}</p>
+            ${payStr?`<p style="font-size:10px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:3px;margin-top:1px;"><span class="mi" style="font-size:12px;">${pIcon}</span>${payStr}</p>`:''}
+          </div>
+        </div>
+        <span style="font-size:14px;font-weight:900;color:${cor};white-space:nowrap;">${isV&&!isF?'+':'-'}${fmtMoney(valor)}</span>
+      </div>`;
+    }).join('<div style="border-top:1px dashed #e2e8f0;margin:10px 0;"></div>');
+
+    return `<div class="tl-item" style="display:flex;gap:16px;position:relative;padding-bottom:24px;">
+      <div class="tl-dot${isToday?' today':''}">
+        <span style="font-size:13px;font-weight:${isToday?'900':'700'};color:${isToday?'#2463eb':'#737686'};">${dayNum}</span>
+      </div>
+      <div class="tl-card" style="margin-top:4px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+          <div>
+            <h3 style="font-size:16px;font-weight:900;color:#191b23;">${diaSem}</h3>
+            <p style="font-size:11px;color:#737686;font-weight:500;margin-top:1px;">${diaLong}</p>
+          </div>
+          <div style="background:${dayBadgeBg};color:${dayBadgeTxt};padding:5px 12px;border-radius:999px;font-size:11px;font-weight:900;text-transform:uppercase;white-space:nowrap;">${dayBadgeStr}</div>
+        </div>
+        <div style="padding-top:12px;border-top:1px dashed #e2e8f0;">${rowsHtml}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+// FORM
+// ═══════════════════════════════════════════
+function openForm(){
+  numRawV='';numRawC='';numRawF='';tipo='venda';
+  vDay='hoje';cDay='hoje';vDayCustom=null;cDayCustom=null;
+  vHora='09:00';vPay=null;cPay=null;
+  delivery='carro';fretePag='cliente';
+
+  ['inp-servico','inp-produto','inp-nome','inp-whats','inp-local'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('inp-valor-venda').value='';
+  document.getElementById('inp-valor-compra').value='';
+  document.getElementById('inp-frete').value='';
+  document.getElementById('v-hora-display').textContent='09:00';
+  document.getElementById('frete-area').style.display='none';
+  document.getElementById('v-day-selected').style.display='none';
+  document.getElementById('c-day-selected').style.display='none';
+
+  ['v','c'].forEach(p=>{
+    ['ontem','hoje','amanha','outro'].forEach(d=>{
+      document.getElementById(`${p}-day-${d}`).classList.toggle('active',d==='hoje');
+    });
+  });
+  document.getElementById('del-carro').classList.add('active');
+  document.getElementById('del-lala').classList.remove('active');
+  ['v-pay-pix','v-pay-card','v-pay-cash','c-pay-pix','c-pay-card','c-pay-cash'].forEach(id=>document.getElementById(id).classList.remove('active'));
+  fretePag='eu'; // lalamove always empresa
+
+  setTipo('venda');
+  document.getElementById('modal-form').classList.add('open');
+  document.getElementById('modal-form-sheet').scrollTop=0;
+}
+
+function setTipo(t){
+  tipo=t;
+  document.getElementById('tipo-venda').classList.toggle('active',t==='venda');
+  document.getElementById('tipo-compra').classList.toggle('active',t==='compra');
+  document.getElementById('bloco-venda').style.display=t==='venda'?'block':'none';
+  document.getElementById('bloco-compra').style.display=t==='compra'?'block':'none';
+}
+
+function setDay(p,d){
+  if(p==='v') vDay=d; else cDay=d;
+  ['ontem','hoje','amanha','outro'].forEach(x=>document.getElementById(`${p}-day-${x}`).classList.toggle('active',x===d));
+  if(d!=='custom') document.getElementById(`${p}-day-selected`).style.display='none';
+}
+
+function setDelivery(d){
+  delivery=d;
+  document.getElementById('del-carro').classList.toggle('active',d==='carro');
+  document.getElementById('del-lala').classList.toggle('active',d==='lala');
+  document.getElementById('frete-area').style.display=d==='lala'?'block':'none';
+  // Lalamove: empresa sempre paga
+  if(d==='lala') fretePag='eu';
+}
+
+function setPay(p,pay){
+  if(p==='v') vPay=pay; else cPay=pay;
+  const m={pix:`${p}-pay-pix`,cartao:`${p}-pay-card`,dinheiro:`${p}-pay-cash`};
+  Object.entries(m).forEach(([k,id])=>document.getElementById(id).classList.toggle('active',k===pay));
+}
+
+// Lalamove: frete always paid by empresa — no toggle needed
+function setFretePag(q){ fretePag = q; }
+
+// ─── NUMPAD ─── (único para venda, compra e frete)
+function openNumpad(target){
+  numTarget=target;
+  const labels={venda:'Valor da Venda',compra:'Valor do Gasto',frete:'Valor do Frete'};
+  document.getElementById('numpad-label').textContent = labels[target]||'Valor';
+  // sync color of display
+  const dispEl = document.getElementById('numpad-display');
+  dispEl.style.color = target==='frete'?'#ba1a1a':'#2463eb';
+  refreshNum();
+  document.getElementById('modal-numpad').classList.add('open');
+}
+
+function getRaw(){
+  if(numTarget==='venda') return numRawV;
+  if(numTarget==='compra') return numRawC;
+  return numRawF;
+}
+function setRaw(r){
+  if(numTarget==='venda') numRawV=r;
+  else if(numTarget==='compra') numRawC=r;
+  else numRawF=r;
+}
+
+function centsToDisplay(raw){
+  const d=raw.replace(/\D/g,''), c=parseInt(d||'0',10);
+  return (c/100).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+}
+
+function refreshNum(){
+  const raw=getRaw();
+  document.getElementById('numpad-display').textContent=`R$ ${centsToDisplay(raw)}`;
+}
+
+function numKey(k){
+  let raw=getRaw();
+  if(k==='⌫') raw=raw.slice(0,-1);
+  else if(/\d/.test(k)){ if(raw.replace(/\D/g,'').length>=8) return; raw+=k; }
+  setRaw(raw);
+  refreshNum();
+  // update the visible input field
+  const inputMap={venda:'inp-valor-venda',compra:'inp-valor-compra',frete:'inp-frete'};
+  const el=document.getElementById(inputMap[numTarget]);
+  if(el){
+    const d=raw.replace(/\D/g,''), c=parseInt(d||'0',10);
+    el.value=c>0?centsToDisplay(raw):'';
+  }
+}
+
+// ─── CALENDAR ───
+function openCal(p){
+  calTarget=p; calSel=null;
+  const now=new Date(); calY=now.getFullYear(); calM=now.getMonth();
+  renderCal();
+  document.getElementById('modal-cal').classList.add('open');
+}
+
+function renderCal(){
+  document.getElementById('cal-month').textContent=`${MESES[calM]} ${calY}`;
+  const firstDay=new Date(calY,calM,1).getDay();
+  const daysInM=new Date(calY,calM+1,0).getDate();
+  const prevDays=new Date(calY,calM,0).getDate();
+  const t=today(); let html='';
+  for(let i=firstDay-1;i>=0;i--) html+=`<div class="cal-day other-month">${prevDays-i}</div>`;
+  for(let d=1;d<=daysInM;d++){
+    const s=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html+=`<div class="cal-day${s===calSel?' selected':s===t?' today':''}" onclick="calSelFn('${s}')">${d}</div>`;
+  }
+  const total=Math.ceil((firstDay+daysInM)/7)*7;
+  for(let n=1;n<=(total-firstDay-daysInM);n++) html+=`<div class="cal-day other-month">${n}</div>`;
+  document.getElementById('cal-grid').innerHTML=html;
+}
+
+function calSelFn(s){ calSel=s; renderCal(); }
+function calPrev(){ calM--; if(calM<0){calM=11;calY--;} renderCal(); }
+function calNext(){ calM++; if(calM>11){calM=0;calY++;} renderCal(); }
+
+function confirmCal(){
+  if(!calSel) return;
+  const p=calTarget;
+  if(p==='v'){ vDay='custom'; vDayCustom=calSel; } else { cDay='custom'; cDayCustom=calSel; }
+  ['ontem','hoje','amanha'].forEach(d=>document.getElementById(`${p}-day-${d}`).classList.remove('active'));
+  document.getElementById(`${p}-day-outro`).classList.add('active');
+  const labelEl=document.getElementById(`${p}-day-selected`);
+  document.getElementById(`${p}-day-selected-text`).textContent=humanDate(calSel);
+  labelEl.style.display='flex';
+  closeM('modal-cal');
+}
+
+// ─── TIME ───
+function openTime(p){
+  timeTgt=p; timeSel=vHora;
+  renderTimeGrid();
+  document.getElementById('modal-time').classList.add('open');
+}
+
+function renderTimeGrid(){
+  const slots=[];
+  for(let h=6;h<=22;h++) for(let m=0;m<60;m+=15) slots.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
+  document.getElementById('time-grid').innerHTML=slots.map(s=>`<div class="time-slot${s===timeSel?' active':''}" onclick="timeClick('${s}')">${s}</div>`).join('');
+  setTimeout(()=>{const g=document.getElementById('time-grid');const a=g.querySelector('.active');if(a)a.scrollIntoView({block:'center',behavior:'instant'});},60);
+}
+
+function timeClick(s){ timeSel=s; renderTimeGrid(); }
+
+function confirmTime(){
+  vHora=timeSel;
+  document.getElementById('v-hora-display').textContent=timeSel;
+  closeM('modal-time');
+}
+
+// ─── SAVE ───
+function salvar(){
+  const isV=tipo==='venda';
+  const p=isV?'v':'c';
+  const raw=isV?numRawV:numRawC;
+  const digits=raw.replace(/\D/g,'');
+  const valor=parseInt(digits||'0',10)/100;
+
+  if(isV){
+    if(!document.getElementById('inp-servico').value.trim()){showBanner('red','error','⚠️ Preencha o produto!');return;}
+    if(!valor){showBanner('red','error','⚠️ Informe o valor!');return;}
+  } else {
+    if(!document.getElementById('inp-produto').value.trim()){showBanner('red','error','⚠️ Preencha o gasto!');return;}
+    if(!valor){showBanner('red','error','⚠️ Informe o valor!');return;}
+  }
+
+  const dateStr=getDate(p);
+  const hora=isV?vHora:'';
+  const pagamento=isV?vPay:cPay;
+
+  // frete: always empresa paga when lalamove
+  const freteDigits=numRawF.replace(/\D/g,'');
+  const freteV=delivery==='lala'&&freteDigits?parseInt(freteDigits,10)/100:0;
+  const fretePagFinal = delivery==='lala' ? 'eu' : fretePag;
+
+  const novo={
+    id:Date.now().toString(), tipo,
+    nome:isV?document.getElementById('inp-nome').value.trim():'',
+    produto:!isV?document.getElementById('inp-produto').value.trim():'',
+    servico:isV?document.getElementById('inp-servico').value.trim():'',
+    whats:isV?document.getElementById('inp-whats').value.trim():'',
+    valor, date:dateStr, hora,
+    local:isV?document.getElementById('inp-local').value.trim():'',
+    delivery:isV?delivery:'',
+    pagamento, frete:freteV, fretePag:fretePagFinal,
+    status:'ativo', criadoEm:new Date().toISOString()
+  };
+
+  data.push(novo); save(novo, 'salvar');
+  closeM('modal-form');
+
+  const diff=(new Date(dateStr+'T12:00:00')-new Date(today()+'T12:00:00'))/86400000;
+  offset=Math.round(diff);
+  renderAgenda();
+
+const label=novo.tipo==='venda'?(novo.servico||'Venda'):(novo.produto||'Compra');
+  showBanner('green','check_circle',`✅ Registro salvo: ${label}`);
+}
+// ─── CANCELAR ───
+function abrirCancelar(id){
+  cancelId=id;
+  const c=data.find(x=>x.id===id);
+  document.getElementById('dialog-cancelar-desc').textContent=`${c.servico||c.produto||''} ${c.nome?'· '+c.nome:''}`;
+  document.getElementById('dialog-cancelar').classList.add('open');
+}
+function confirmarCancelamento(){
+  if(!cancelId) return;
+  const idx=data.findIndex(c=>c.id===cancelId);
+  if(idx>=0){
+    data[idx].status='cancelado';
+    save(data[idx], 'cancelar');
+    renderAgenda();
+  }
+  cancelId=null; closeM('dialog-cancelar');
+  showBanner('red','cancel','Pronto! O registro foi cancelado.');
+}
+
+// ─── REVERTER ───
+function abrirReverter(id){
+  revertId=id;
+  const c=data.find(x=>x.id===id);
+  document.getElementById('dialog-reverter-desc').textContent=`${c.servico||c.produto||''} ${c.nome?'· '+c.nome:''}`;
+  document.getElementById('dialog-reverter').classList.add('open');
+}
+function confirmarReverter(){
+  if(!revertId) return;
+  const idx=data.findIndex(c=>c.id===revertId);
+  if(idx>=0){
+    data[idx].status='ativo';
+    save(data[idx], 'reativar');
+    renderAgenda();
+  }
+  revertId=null; closeM('dialog-reverter');
+  showBanner('green','check_circle','Pronto! O registro foi reativado.');
+}
+
+// ─── PHONE MASK ───
+function maskPhone(inp){
+  // Save cursor position before formatting
+  const selStart = inp.selectionStart;
+  const prevLen  = inp.value.length;
+
+  // Strip everything that is not a digit
+  const digits = inp.value.replace(/\D/g,'').slice(0,11);
+
+  // Rebuild formatted value
+  let v = '';
+  if(digits.length === 0)      v = '';
+  else if(digits.length <= 2)  v = `(${digits}`;
+  else if(digits.length <= 6)  v = `(${digits.slice(0,2)}) ${digits.slice(2)}`;
+  else if(digits.length <= 10) v = `(${digits.slice(0,2)}) ${digits.slice(2,6)}-${digits.slice(6)}`;
+  else                         v = `(${digits.slice(0,2)}) ${digits.slice(2,7)}-${digits.slice(7)}`;
+
+  inp.value = v;
+
+  // Restore cursor: shift by the difference in length so it doesn't jump to end
+  const newLen = v.length;
+  const diff   = newLen - prevLen;
+  const newPos = Math.max(0, selStart + diff);
+  try { inp.setSelectionRange(newPos, newPos); } catch(e){}
+}
+
+// ─── CLOSE ON BACKDROP ───
+['modal-form','modal-cal','modal-time','modal-numpad','dialog-cancelar','dialog-reverter'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{ if(e.target.id===id) closeM(id); });
+});
+
+// ─── INIT ───
+renderAgenda();
+initPin();
+if(document.getElementById('screen-pin').style.display === 'none'){
+  syncFromBackend();
+}
+setInterval(()=>{
+  if(document.getElementById('screen-pin').style.display === 'none'){
+    syncFromBackend();
+  }
+}, 2 * 60 * 1000);
+</script>
+</body>
+</html>
