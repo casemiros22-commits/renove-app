@@ -149,9 +149,38 @@ body{background:#faf8ff;color:#191b23;min-height:100dvh;overflow:hidden;}
 /* ── Sync badge ── */
 .sync-badge{position:fixed;bottom:88px;left:50%;transform:translateX(-50%);background:#1e293b;color:white;padding:8px 18px;border-radius:999px;font-size:12px;font-weight:700;z-index:150;display:flex;align-items:center;gap:6px;opacity:0;transition:opacity .3s;pointer-events:none;}
 .sync-badge.show{opacity:1;}
+
+/* ── Fluent 2 Loading Screen ── */
+#screen-loading{position:fixed;inset:0;background:#faf8ff;z-index:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;transition:opacity .35s ease;}
+#screen-loading.fade-out{opacity:0;pointer-events:none;}
+.fluent-brand-icon{width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,#2463eb 0%,#3b82f6 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(36,99,235,.28);}
+.fluent-progress-ring{width:44px;height:44px;animation:fluent-rotate 1.4s linear infinite;transform-origin:center;}
+.fluent-ring-track{fill:none;stroke:#e1e2ed;stroke-width:3;}
+.fluent-ring-arc{fill:none;stroke:#2463eb;stroke-width:3;stroke-linecap:round;transform-origin:center;animation:fluent-dash 1.4s ease-in-out infinite;}
+@keyframes fluent-rotate{100%{transform:rotate(360deg);}}
+@keyframes fluent-dash{
+  0%{stroke-dasharray:1 88;stroke-dashoffset:0;}
+  50%{stroke-dasharray:62 88;stroke-dashoffset:-26;}
+  100%{stroke-dasharray:62 88;stroke-dashoffset:-88;}
+}
 </style>
 </head>
 <body>
+
+<!-- ── Fluent 2 Loading Screen ── -->
+<div id="screen-loading">
+  <div class="fluent-brand-icon">
+    <span class="mi fill" style="font-size:40px;color:white;">chair</span>
+  </div>
+  <div style="margin-top:20px;font-size:26px;font-weight:800;color:#191b23;letter-spacing:-.02em;">Renove</div>
+  <div style="font-size:14px;font-weight:500;color:#737686;margin-top:2px;letter-spacing:.04em;text-transform:uppercase;">Cadeiras</div>
+  <div style="margin-top:40px;">
+    <svg class="fluent-progress-ring" viewBox="0 0 36 36" aria-label="Carregando…">
+      <circle class="fluent-ring-track" cx="18" cy="18" r="14"/>
+      <circle class="fluent-ring-arc" cx="18" cy="18" r="14" transform="rotate(-90 18 18)"/>
+    </svg>
+  </div>
+</div>
 
 <div class="sync-badge" id="sync-badge">
   <span class="mi" style="font-size:14px;animation:spin .8s linear infinite;">sync</span>
@@ -1642,8 +1671,16 @@ function maskPhone(inp){
 });
 
 // ─── INIT ───
+function hideLoadingScreen(){
+  const el = document.getElementById('screen-loading');
+  el.classList.add('fade-out');
+  setTimeout(()=>{ el.style.display='none'; }, 360);
+}
+
 renderAgenda();
 initPin();
+// Small delay so the Fluent 2 ring renders at least one full cycle before hiding
+setTimeout(hideLoadingScreen, 900);
 if(document.getElementById('screen-pin').style.display === 'none'){
   syncFromBackend();
 }
